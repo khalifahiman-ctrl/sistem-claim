@@ -92,20 +92,24 @@ function medan(x,i){var f=function(n){return ' id="'+n+i+'" data-i="'+i+'" data-
    +'<div class="gr"><div><label for="amaun'+i+'">Amaun (RM)</label><input'+f('amaun')+' type="number" inputmode="decimal" min="0.01" step="0.01" required value="'+e(x.amaun)+'"></div>'
    +'<div><label for="tarikh'+i+'">Tarikh resit</label><input'+f('tarikh')+' type="date" max="'+D.hari+'" required value="'+e(x.tarikh)+'"></div></div>'
    +'<label for="kategori'+i+'">Kategori</label><select'+f('kategori')+' required>'+ops(D.kategori.map(function(k){return [k,k]}),x.kategori,'Pilih kategori')+'</select>'}
-function pilihCaw(v){return '<label for="cw">Cawangan</label><select id="cw" data-f="cawangan" required>'+ops(D.cawangan.map(function(c){return [c.Kod,c.Nama]}),v,'Pilih cawangan')+'</select>'}
-function vBaru(){if(!borang)borang={untuk:'',cawangan:'',item:[kosong()]};var B=borang;
-  pap('<h1>'+(B.id?'Betulkan '+e(B.id):'Claim baharu')+'</h1><p>Untuk barang yang dibeli dengan <b>duit sendiri</b>.'+(D.cikgu.length?' Bayaran masuk ke akaun bank nama yang dipilih.':'')+' Jika guna petty cash atau Kewangan bayar terus ke kedai, guna menu Resit KIE.</p><form id="fc"><div class="k">'+pilihU(B)+pilihCaw(B.cawangan)+'</div>'
+function pilihCaw(v,K){return '<label for="cw">Cawangan</label><select id="cw" data-f="cawangan" required>'+ops((K||D.cawangan).map(function(c){return [c.Kod,c.Nama]}),v,'Pilih cawangan')+'</select>'}
+function vBaru(){if(!borang)borang={siapa:'',untuk:'',cawangan:'',item:[kosong()]};var B=borang;
+  pap('<h1>'+(B.id?'Betulkan '+e(B.id):'Claim baharu')+'</h1><p>Untuk barang yang dibeli dengan <b>duit sendiri</b>.'+(D.cikgu.length?' Bayaran masuk ke akaun bank nama yang dipilih.':'')+' Jika guna petty cash atau Kewangan bayar terus ke kedai, guna menu Resit KIE.</p><form id="fc"><div class="k">'+pilihS(B)+'</div>'
   +B.item.map(function(x,i){return '<fieldset class="k"><div class="br"><b>Resit '+(i+1)+'</b>'+(B.item.length>1?'<button type="button" class="x" data-a="buang" data-id="'+i+'">Buang</button>':'')+'</div>'+medan(x,i)+'</fieldset>'}).join('')
   +(B.item.length<10?'<button type="button" class="s" data-a="tambah">Tambah resit</button>':'')
   +'<div class="k" style="margin-top:12px"><div class="br"><b>Jumlah claim</b><span class="j" id="jum"></span></div><div class="ak"><button>Hantar claim</button>'+(B.id?'<button type="button" class="s" data-a="batalB">Batal</button>':'')+'</div></div></form>');jum()}
 
 function saya(x){return x.StafID===D.saya.ID||x.PenghantarID===D.saya.ID}
 function wakil(x){return x.Penghantar?'<div class="m">Dihantar oleh '+e(x.Penghantar)+'</div>':''}
-function pilihU(B){if(!D.cikgu.length)return '';if(B.id)return B.nama?'<p>Bagi pihak <b>'+e(B.nama)+'</b></p>':'';var L=D.cikgu.slice().sort(function(a,b){return a.Nama.localeCompare(b.Nama)}).map(function(s){return [s.ID,s.Nama+' ('+s.Cawangan.split('-').pop().trim()+')']});
-  return '<label for="uk">Untuk siapa?</label><select id="uk" data-f="untuk" required>'+ops([[D.saya.ID,'Saya sendiri']].concat(L),B.untuk,'Pilih nama cikgu')+'</select>'}
+function pilihS(B){if(!D.cikgu.length)return pilihCaw(B.cawangan);if(B.id)return (B.nama?'<p>Bagi pihak <b>'+e(B.nama)+'</b></p>':'')+pilihCaw(B.cawangan);
+  var h='<label for="sp">Claim ini untuk siapa?</label><select id="sp" data-f="siapa" required>'.replace('Claim',tab==='kie'?'Resit':'Claim')+ops([['sendiri','Saya sendiri'],['lain','Cikgu lain']],B.siapa,'Pilih')+'</select>';
+  if(!B.siapa)return h;if(B.siapa==='sendiri')return h+pilihCaw(B.cawangan);
+  var K=D.cawangan.filter(function(c){return D.cikgu.some(function(s){return s.Kod===c.Kod})});h+=pilihCaw(B.cawangan,K).replace('>Cawangan<','>Cawangan cikgu<');
+  if(!B.cawangan)return h;var L=D.cikgu.filter(function(s){return s.Kod===B.cawangan||!s.Kod}).sort(function(a,b){return a.Nama.localeCompare(b.Nama)}).map(function(s){return [s.ID,s.Nama]});
+  return h+'<label for="uk">Nama cikgu</label><select id="uk" data-f="untuk" required>'+ops(L,B.untuk,'Pilih nama cikgu')+'</select>'}
 function kadK(k,ak,nama){return '<article class="k"><div class="br"><div><b>'+e(k.ID)+(nama?' · '+e(k.Nama):'')+'</b><div>'+e(k.Butiran)+'</div><div class="m">'+e(k.Cara)+' · '+e(namaC(k.Cawangan))+'<br>'+th(k.TarikhResit)+' · '+e(k.Kategori)+(k.VoucherEBOSS?' · '+e(k.VoucherEBOSS):'')+'</div></div><div style="text-align:right"><div class="j">'+rm(k.Amaun)+'</div><span class="st '+e(k.Status)+'">'+e(k.Status)+'</span></div></div>'+wakil(k)+(k.Catatan?'<div class="am">Catatan Kewangan: '+e(k.Catatan)+'</div>':'')+bawahR(k)+(ak||'')+'</article>'}
-function vKie(){if(!borangK)borangK={untuk:'',cara:'',cawangan:'',item:[kosong()]};var B=borangK,L=D.kie.filter(function(k){return saya(k)&&k.Status!=='DIBATALKAN'});
-  pap('<h1>'+(B.id?'Betulkan '+e(B.id):'Resit KIE')+'</h1><p>Untuk barang yang dibayar dengan <b>duit KIE</b>. Resit disimpan sebagai rekod sahaja, tiada bayaran kepada anda.</p><form id="fr" class="k">'+pilihU(B)+'<label for="cr">Siapa yang bayar?</label><select id="cr" data-f="cara" required>'+ops(D.cara.map(function(c){return [c,c==='Petty cash'?'Saya bayar guna petty cash':c]}),B.cara,'Pilih cara bayaran')+'</select>'+pilihCaw(B.cawangan)+medan(B.item[0],0)
+function vKie(){if(!borangK)borangK={siapa:'',untuk:'',cara:'',cawangan:'',item:[kosong()]};var B=borangK,L=D.kie.filter(function(k){return saya(k)&&k.Status!=='DIBATALKAN'});
+  pap('<h1>'+(B.id?'Betulkan '+e(B.id):'Resit KIE')+'</h1><p>Untuk barang yang dibayar dengan <b>duit KIE</b>. Resit disimpan sebagai rekod sahaja, tiada bayaran kepada anda.</p><form id="fr" class="k">'+pilihS(B)+'<label for="cr">Siapa yang bayar?</label><select id="cr" data-f="cara" required>'+ops(D.cara.map(function(c){return [c,c==='Petty cash'?'Saya bayar guna petty cash':c]}),B.cara,'Pilih cara bayaran')+'</select>'+medan(B.item[0],0)
   +'<div class="ak"><button>Simpan resit</button>'+(B.id?'<button type="button" class="s" data-a="batalB">Batal</button>':'')+'</div></form><h2>Resit yang saya simpan</h2>'
   +(L.length?L.map(function(k){return kadK(k,k.Status==='DIREKOD'?'':'<div class="ak">'+(k.Status==='DIPULANGKAN'?'<button data-a="betulK" data-id="'+k.ID+'">Betulkan resit</button>':'')+'<button class="x" data-a="batalK" data-id="'+k.ID+'">Batalkan resit</button></div>',k.StafID!==D.saya.ID)}).join(''):'<p class="k">Belum ada resit KIE.</p>'))}
 function jum(){var j=$('#jum');if(j)j.textContent=rm(borang.item.reduce(function(a,x){return a+Math.round((Number(x.amaun)||0)*100)},0)/100)}
@@ -156,6 +160,7 @@ document.addEventListener('submit',function(v){v.preventDefault();var f=v.target
 })});
 document.addEventListener('input',function(v){var x=v.target,f=x.dataset.f;if(x.id==='cari')return lsStaf();var B=tab==='kie'?borangK:borang;if(!f||f==='fail'||!B)return;(x.dataset.i===undefined?B:B.item[x.dataset.i])[f]=x.value;if(f==='amaun')jum()});
 document.addEventListener('change',function(v){var x=v.target;if(x.dataset.p){pilih[x.dataset.p]=x.checked;jp()}if(x.id==='bl')vRingkas(x.value);
+  if(D&&D.cikgu.length&&(x.id==='sp'||x.id==='cw')){var Z=tab==='kie'?borangK:borang;if(!Z.id&&(x.id==='sp'||Z.siapa==='lain')){Z.untuk='';if(x.id==='sp')Z.cawangan='';lukis();$('#'+x.id).focus()}}
   if(x.dataset.f==='fail'&&x.files[0]){var it=(tab==='kie'?borangK:borang).item[x.dataset.i],f=x.files[0];buat(null,async function(){try{it.fail=await sediaFail(f);it.nama=f.name;$('#mesej').hidden=true}catch(z){x.value='';delete it.fail;throw z}finally{x.nextElementSibling.textContent=it.fail?'Dipilih: '+it.nama:'PDF, JPG atau PNG, maksimum 5 MB.'}})}});
 document.addEventListener('click',function(v){var b=v.target.closest('button');if(!b)return;var id=b.dataset.id,c;
   if(b.dataset.tab){if(sibuk)return;tab=b.dataset.tab;lukis();scrollTo(0,0);return}
